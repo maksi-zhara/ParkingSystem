@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vsu-parking-postgres
+    environment:
+      POSTGRES_DB: vsu_parking
+      POSTGRES_USER: vsu_parking
+      POSTGRES_PASSWORD: vsu_parking
+    ports:
+      - "5435:5432"   # host:internal — external tools only; services use the internal network (5433 was taken by an older 'postgres_db' container)
+    volumes:
+      - vsu_parking_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vsu_parking -d vsu_parking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: vsu-parking-backend
+    container_name: vsu-parking-backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/vsu_parking
+      DB_USERNAME: vsu_parking
+      DB_PASSWORD: vsu_parking
+      JWT_SECRET: isolated-iteration-2-jwt-secret
+      INITIAL_ADMIN_ENABLED: "true"
+      INITIAL_ADMIN_EMAIL: admin@vsu.local
+      INITIAL_ADMIN_PASSWORD: admin12345
+      INITIAL_ADMIN_FULL_NAME: "Администратор парковки"
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: vsu-parking-frontend
+    container_name: vsu-parking-frontend
+    ports:
+      - "5175:80"   # nginx serves built app on its internal port 80; exposed on host 5175 (vite dev convention)
+    depends_on:
+      - backend
+
+volumes:
+  vsu_parking_postgres_data:

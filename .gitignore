@@ -1,0 +1,25 @@
+# Build outputs
+target/
+build/
+dist/
+node_modules/
+
+# IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Frontend local files
+frontend/.env.local
+
+# Backend local files
+backend/.env.local
+
+# Maven wrapper jar
+.mvn/wrapper/maven-wrapper.jar

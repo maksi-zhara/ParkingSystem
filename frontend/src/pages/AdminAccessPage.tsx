@@ -1,4 +1,3 @@
-import { iteration } from "../iteration";
 import { Loader2, RefreshCw, Save, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "../api/client";
@@ -29,7 +28,7 @@ export function AdminAccessPage({ token, onUnauthorized }: AdminAccessPageProps)
     try {
       const [parkingLotsResponse, usersResponse] = await Promise.all([
         api.adminParkingLots(token),
-        iteration === 2 ? Promise.resolve<AdminUser[]>([{id:"prototype",email:"teacher@example.com",fullName:"Иванов Иван",roles:["TEACHER"],parkingLotIds:[]}]) : api.adminUsers(token)
+        api.adminUsers(token)
       ]);
       const nextUser = usersResponse.find((user) => user.id === nextUserId) ?? usersResponse[0];
 
@@ -76,7 +75,6 @@ export function AdminAccessPage({ token, onUnauthorized }: AdminAccessPageProps)
   }
 
   async function saveUserParkingAccess() {
-    if (iteration === 2) return;
     if (!selectedUser) {
       setMessageTone("error");
       setMessage("Выберите пользователя");
@@ -115,7 +113,6 @@ export function AdminAccessPage({ token, onUnauthorized }: AdminAccessPageProps)
         </button>
       </header>
 
-      <StatusMessage message={iteration === 2 ? "Макет выдачи доступа. Изменения не сохраняются." : undefined} tone="info" />
       <StatusMessage message={message} tone={messageTone} />
 
       <section className="panel">
@@ -170,7 +167,7 @@ export function AdminAccessPage({ token, onUnauthorized }: AdminAccessPageProps)
             type="button"
             className="primary-button"
             onClick={() => void saveUserParkingAccess()}
-            disabled={iteration === 2 || loading || !selectedUser}
+            disabled={loading || !selectedUser}
           >
             {loading ? <Loader2 size={18} className="spin" /> : <Save size={18} />}
             <span>Сохранить доступ</span>

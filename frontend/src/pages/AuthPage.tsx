@@ -1,4 +1,3 @@
-import { iteration } from "../iteration";
 import { KeyRound, LogIn, UserPlus } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { api, ApiClientError } from "../api/client";
@@ -42,7 +41,6 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (iteration === 2) return;
     if (!canSubmit) {
       setMessage("Исправьте ошибки в форме");
       return;
@@ -104,8 +102,6 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
           </button>
         </div>
 
-        <StatusMessage message={iteration === 2 ? "Макет входа и регистрации. Проверка учётных данных появится в третьей итерации." : undefined} tone="info" />
-        {iteration === 2 && <button className="secondary-button" onClick={() => onAuthenticated({accessToken:"",user:{id:"prototype",email:"teacher@example.com",fullName:"Иванов Иван",roles:["TEACHER"]}})}>Открыть макет кабинета</button>}
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
             <span>Email</span>
@@ -186,7 +182,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
 
           <StatusMessage message={message} tone="error" />
 
-          <button type="submit" className="primary-button" disabled={iteration === 2 || loading || !canSubmit}>
+          <button type="submit" className="primary-button" disabled={loading || !canSubmit}>
             {isRegister ? <UserPlus size={18} /> : <LogIn size={18} />}
             <span>{loading ? "Отправка..." : isRegister ? "Создать аккаунт" : "Войти"}</span>
           </button>

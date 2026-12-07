@@ -1,0 +1,58 @@
+name: parking-system
+
+# Launch everything with a single command:
+#   docker compose up --build
+#
+# Services: PostgreSQL (db), Spring Boot backend, React/Vite frontend (nginx).
+# All externally published ports live here as environment variables (with
+# defaults), so you can override them without editing source files, e.g.:
+#   DB_PORT=5433 BACKEND_PORT=9090 FRONTEND_PORT=5050 docker compose up --build
+#
+# Defaults:
+#   frontend http://127.0.0.1:5175  (nginx container listens on 80)
+#   backend  http://127.0.0.1:8082  (Spring Boot listens on ${SERVER_PORT})
+#   postgres 127.0.0.1:5434 -> container 5432
+# The frontend nginx proxies /api -> backend:${SERVER_PORT}.
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vsu_parking
+      POSTGRES_USER: vsu_parking
+      POSTGRES_PASSWORD: vsu_parking
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vsu_parking -d vsu_parking"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/vsu_parking
+      DB_USERNAME: vsu_parking
+      DB_PASSWORD: vsu_parking
+      INITIAL_ADMIN_ENABLED: "true"
+      SERVER_PORT: ${BACKEND_PORT:-8082}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8082}:${BACKEND_PORT:-8082}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      SERVER_PORT: ${BACKEND_PORT:-8082}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5175}:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

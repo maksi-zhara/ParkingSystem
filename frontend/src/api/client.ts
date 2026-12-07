@@ -177,8 +177,6 @@ export const api = {
       body: payload
     }),
 
-  updateVehicle: (token: string, vehicleId: string, payload: VehicleRequest) => request<Vehicle>(`/api/vehicles/${vehicleId}`, { method: "PATCH", token, body: payload }),
-
   deactivateVehicle: (token: string, vehicleId: string) =>
     request<Vehicle>(`/api/vehicles/${vehicleId}/deactivate`, {
       method: "POST",

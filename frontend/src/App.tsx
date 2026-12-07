@@ -1,28 +1,114 @@
-import { useState } from 'react';
-import { iteration } from './iteration';
-import { Shell, type AppView } from './components/Shell';
-import { AuthPage } from './pages/AuthPage';
-import { VehiclesPage } from './pages/VehiclesPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { AdminAccessPage } from './pages/AdminAccessPage';
-import { IterationParkingPage } from './pages/IterationParkingPage';
-import { InfrastructurePage } from './pages/InfrastructurePage';
-import type { AuthSession } from './types';
+import { useEffect, useState } from "react";
+import { api, ApiClientError } from "./api/client";
+import { Shell, type AppView } from "./components/Shell";
+import { StatusMessage } from "./components/StatusMessage";
+import { AdminParkingPage } from "./pages/AdminParkingPage";
+import { AdminUsersPage } from "./pages/AdminUsersPage";
+import { AuthPage } from "./pages/AuthPage";
+import { ParkingPage } from "./pages/ParkingPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { ReservationsPage } from "./pages/ReservationsPage";
+import { VehiclesPage } from "./pages/VehiclesPage";
+import type { AuthSession } from "./types";
 
-export const prototypeSession: AuthSession = {accessToken:'', user:{id:'prototype',email:'teacher@example.com',fullName:'Иванов Иван',roles:['TEACHER']}};
+const SESSION_KEY = "vsu-parking-session";
+
+function readSession(): AuthSession | null {
+  const raw = localStorage.getItem(SESSION_KEY);
+
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(raw) as AuthSession;
+  } catch {
+    localStorage.removeItem(SESSION_KEY);
+    return null;
+  }
+}
 
 export default function App() {
-  const [session,setSession] = useState<AuthSession|null>(iteration===2?prototypeSession:null);
-  const [view,setView] = useState<AppView>('parking');
-  const logout=()=>{setSession(null);setView('parking');};
-  if (!session) return <AuthPage onAuthenticated={s=>{setSession(s);setView('parking');}}/>;
-  const isAdmin=session.user.roles.includes('PARKING_ADMIN');
-  return <Shell user={session.user} view={view} onViewChange={v=>{if(v!=='reservations' && (!v.startsWith('admin')||isAdmin)) setView(v);}} onLogout={logout}
-    onPrototypeRoleChange={iteration===2?admin=>{setSession({...prototypeSession,user:{...prototypeSession.user,fullName:admin?'Администратор парковки':'Иванов Иван',roles:admin?['PARKING_ADMIN']:['TEACHER']}});setView('parking');}:undefined}>
-    {view==='parking' && <IterationParkingPage token={session.accessToken} onUnauthorized={logout}/>}
-    {view==='vehicles' && <VehiclesPage token={session.accessToken} onUnauthorized={logout}/>}
-    {view==='profile' && <ProfilePage user={session.user}/>}
-    {view==='admin-parking' && isAdmin && <InfrastructurePage token={session.accessToken} onUnauthorized={logout}/>}
-    {view==='admin-users' && isAdmin && <AdminAccessPage token={session.accessToken} onUnauthorized={logout}/>}
-  </Shell>;
+  const [session, setSession] = useState<AuthSession | null>(() => readSession());
+  const [view, setView] = useState<AppView>("parking");
+  const [message, setMessage] = useState<string>();
+  const isAdmin = session?.user.roles.includes("PARKING_ADMIN") ?? false;
+
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+
+    let alive = true;
+
+    api.currentUser(session.accessToken)
+      .then((user) => {
+        if (!alive) {
+          return;
+        }
+        const refreshed = { ...session, user };
+        setSession(refreshed);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(refreshed));
+      })
+      .catch((error) => {
+        if (!alive) {
+          return;
+        }
+
+        if (error instanceof ApiClientError && error.status === 401) {
+          handleLogout();
+        } else {
+          setMessage("Не удалось обновить данные профиля");
+        }
+      });
+
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleAuthenticated(nextSession: AuthSession) {
+    setSession(nextSession);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+    setView("parking");
+    setMessage(undefined);
+  }
+
+  function handleLogout() {
+    setSession(null);
+    localStorage.removeItem(SESSION_KEY);
+    setMessage(undefined);
+  }
+
+  function changeView(nextView: AppView) {
+    if (nextView.startsWith("admin") && !isAdmin) {
+      setView("parking");
+      return;
+    }
+
+    setView(nextView);
+  }
+
+  if (!session) {
+    return <AuthPage onAuthenticated={handleAuthenticated} />;
+  }
+
+  return (
+    <Shell user={session.user} view={view} onViewChange={changeView} onLogout={handleLogout}>
+      <StatusMessage message={message} tone="error" />
+      {view === "parking" && (
+        <ParkingPage token={session.accessToken} isAdmin={isAdmin} onUnauthorized={handleLogout} />
+      )}
+      {view === "vehicles" && <VehiclesPage token={session.accessToken} onUnauthorized={handleLogout} />}
+      {view === "reservations" && <ReservationsPage token={session.accessToken} onUnauthorized={handleLogout} />}
+      {view === "profile" && <ProfilePage user={session.user} />}
+      {view === "admin-parking" && isAdmin && (
+        <AdminParkingPage token={session.accessToken} onUnauthorized={handleLogout} />
+      )}
+      {view === "admin-users" && isAdmin && (
+        <AdminUsersPage token={session.accessToken} onUnauthorized={handleLogout} />
+      )}
+    </Shell>
+  );
 }

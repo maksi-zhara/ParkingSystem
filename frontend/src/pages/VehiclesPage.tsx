@@ -1,5 +1,4 @@
-import { iteration } from "../iteration";
-import { CarFront, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CarFront, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiClientError } from "../api/client";
 import { StatusMessage } from "../components/StatusMessage";
@@ -23,7 +22,6 @@ const emptyForm: VehicleRequest = {
 };
 
 export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
-  const [editingId, setEditingId] = useState("");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [form, setForm] = useState<VehicleRequest>(emptyForm);
   const [loading, setLoading] = useState(false);
@@ -45,7 +43,7 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
     setMessage(undefined);
 
     try {
-      setVehicles(iteration === 2 ? [{id:"prototype",licensePlate:"А123ВС36",widthMeters:1.8,lengthMeters:4.5,heightMeters:1.5,active:true}] : await api.vehicles(token));
+      setVehicles(await api.vehicles(token));
     } catch (error) {
       handleError(error);
     } finally {
@@ -60,7 +58,6 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (iteration === 2) return;
     if (!isFormValid) {
       setMessageTone("error");
       setMessage("Исправьте ошибки в форме автомобиля");
@@ -71,18 +68,16 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
     setMessage(undefined);
 
     try {
-      const payload = {
+      const created = await api.createVehicle(token, {
         ...form,
         licensePlate: normalizeRussianLicensePlate(form.licensePlate),
         heightMeters: form.heightMeters || undefined
-      };
-      const created = editingId ? await api.updateVehicle(token, editingId, payload) : await api.createVehicle(token, payload);
+      });
 
-      setVehicles((current) => editingId ? current.map(v => v.id === editingId ? created : v) : [created, ...current]);
-      setEditingId("");
+      setVehicles((current) => [created, ...current]);
       setForm(emptyForm);
       setMessageTone("success");
-      setMessage(editingId ? "Автомобиль изменён" : "Автомобиль добавлен");
+      setMessage("Автомобиль добавлен");
     } catch (error) {
       handleError(error);
     } finally {
@@ -91,7 +86,6 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
   }
 
   async function deactivateVehicle(vehicleId: string) {
-    if (iteration === 2) return;
     setLoading(true);
     setMessage(undefined);
 
@@ -124,20 +118,19 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
           <h1>Автомобили</h1>
           <p>{vehicles.filter((vehicle) => vehicle.active).length} активных</p>
         </div>
-        <button type="button" className="secondary-button" onClick={loadVehicles} disabled={iteration === 2 || loading}>
+        <button type="button" className="secondary-button" onClick={loadVehicles} disabled={loading}>
           <RefreshCw size={16} />
           <span>Обновить</span>
         </button>
       </header>
 
-      <StatusMessage message={iteration === 2 ? "Макет профиля автомобиля. Сохранение появится в третьей итерации." : undefined} tone="info" />
       <StatusMessage message={message} tone={messageTone} />
 
       <div className="two-column-layout">
         <section className="panel">
           <div className="panel-title">
             <Plus size={18} />
-            <h2>{editingId ? "Изменить автомобиль" : "Добавить автомобиль"}</h2>
+            <h2>Добавить автомобиль</h2>
           </div>
 
           <form className="form-grid" onSubmit={handleSubmit}>
@@ -200,11 +193,10 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
               />
               {heightError && <span className="field-error">{heightError}</span>}
             </label>
-            <button type="submit" className="primary-button" disabled={iteration === 2 || loading || !isFormValid}>
+            <button type="submit" className="primary-button" disabled={loading || !isFormValid}>
               <Plus size={18} />
-              <span>{editingId ? "Сохранить" : "Добавить"}</span>
+              <span>Добавить</span>
             </button>
-            {editingId && <button type="button" className="secondary-button" onClick={() => {setEditingId("");setForm(emptyForm);}}>Отмена</button>}
           </form>
         </section>
 
@@ -224,14 +216,13 @@ export function VehiclesPage({ token, onUnauthorized }: VehiclesPageProps) {
                     {vehicle.heightMeters ? ` x ${vehicle.heightMeters}` : ""} м
                   </span>
                 </div>
-                {iteration === 3 && vehicle.active && <button className="icon-button" title="Изменить автомобиль" disabled={loading} onClick={() => {setEditingId(vehicle.id);setForm({licensePlate:vehicle.licensePlate,widthMeters:vehicle.widthMeters,lengthMeters:vehicle.lengthMeters,heightMeters:vehicle.heightMeters});}}><Pencil size={16}/></button>}
                 {vehicle.active && (
                   <button
                     type="button"
                     className="icon-button icon-button--danger"
                     title="Деактивировать"
                     onClick={() => void deactivateVehicle(vehicle.id)}
-                    disabled={iteration === 2 || loading}
+                    disabled={loading}
                   >
                     <Trash2 size={16} />
                   </button>

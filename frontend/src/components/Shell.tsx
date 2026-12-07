@@ -1,4 +1,3 @@
-import { iteration } from "../iteration";
 import { CalendarClock, CarFront, LogOut, Map, ParkingSquare, Settings2, UserRound, UsersRound } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import type { CurrentUser } from "../types";
@@ -12,7 +11,6 @@ interface ShellProps {
   onViewChange: (view: AppView) => void;
   onLogout: () => void;
   children: ReactNode;
-  onPrototypeRoleChange?: (admin: boolean) => void;
 }
 
 const navItems: Array<{
@@ -29,9 +27,9 @@ const navItems: Array<{
   { view: "admin-users", label: "Пользователи", icon: UsersRound, adminOnly: true }
 ];
 
-export function Shell({ user, view, onViewChange, onLogout, children, onPrototypeRoleChange }: ShellProps) {
+export function Shell({ user, view, onViewChange, onLogout, children }: ShellProps) {
   const isAdmin = user.roles.includes("PARKING_ADMIN");
-  const visibleNavItems = navItems.filter((item) => item.view !== "reservations" && (!item.adminOnly || isAdmin));
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
 
   return (
     <div className="app-shell">
@@ -41,8 +39,6 @@ export function Shell({ user, view, onViewChange, onLogout, children, onPrototyp
           <span>Система парковки</span>
         </div>
 
-        <div className="sidebar-admin-badge">Итерация {iteration} · I{iteration - 1}</div>
-        {onPrototypeRoleChange && <label style={{color: "#cbd5e1"}}>Макет роли<select aria-label="Макет роли" value={isAdmin ? "admin" : "driver"} onChange={e => onPrototypeRoleChange(e.target.value === "admin")}><option value="driver">Водитель</option><option value="admin">Администратор</option></select></label>}
         {isAdmin && <div className="sidebar-admin-badge">Админ-режим</div>}
 
         <nav className="nav-list" aria-label="Основная навигация">

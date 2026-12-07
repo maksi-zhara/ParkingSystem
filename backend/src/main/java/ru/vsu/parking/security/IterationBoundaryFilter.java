@@ -14,7 +14,7 @@ import java.io.IOException;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class IterationBoundaryFilter extends OncePerRequestFilter {
-    private static final int ITERATION = 2;
+    private static final int ITERATION = 3;
     static boolean allowed(String method, String path) {
         String id = "[0-9a-fA-F-]{36}";
         boolean read = method.equals("GET");

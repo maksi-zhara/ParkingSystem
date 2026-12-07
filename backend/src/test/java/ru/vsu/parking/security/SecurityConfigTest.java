@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 class SecurityConfigTest {
-    private static final boolean PROTOTYPE = true;
+    private static final boolean PROTOTYPE = false;
     private static final String LOTS = "/api/admin/parking-lots";
     @Autowired private MockMvc mockMvc;
 

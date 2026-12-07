@@ -18,9 +18,9 @@ class IterationBoundaryFilterTest {
    assertFalse(IterationBoundaryFilter.allowed("DELETE","/api/admin/parking-lots/00000000-0000-0000-0000-000000000001"));
  }
  @Test void authenticationAndVehiclesMatchIteration() {
-   assertEquals(false,IterationBoundaryFilter.allowed("POST","/api/auth/login"));
-   assertEquals(false,IterationBoundaryFilter.allowed("POST","/api/auth/register"));
-   assertEquals(false,IterationBoundaryFilter.allowed("GET","/api/vehicles"));
-   assertEquals(false,IterationBoundaryFilter.allowed("PUT","/api/admin/users/00000000-0000-0000-0000-000000000001/parking-lots"));
+   assertEquals(true,IterationBoundaryFilter.allowed("POST","/api/auth/login"));
+   assertEquals(true,IterationBoundaryFilter.allowed("POST","/api/auth/register"));
+   assertEquals(true,IterationBoundaryFilter.allowed("GET","/api/vehicles"));
+   assertEquals(true,IterationBoundaryFilter.allowed("PUT","/api/admin/users/00000000-0000-0000-0000-000000000001/parking-lots"));
  }
 }

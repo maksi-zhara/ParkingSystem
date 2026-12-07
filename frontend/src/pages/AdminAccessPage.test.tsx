@@ -62,18 +62,24 @@ describe("AdminAccessPage", () => {
     });
   });
 
-  it("shows local prototype access without reading or updating real users", async () => {
-    render(<AdminAccessPage token="" onUnauthorized={vi.fn()} />);
-    expect(await screen.findByText("Иванов Иван · teacher@example.com")).toBeInTheDocument();
-    expect(api.adminUsers).not.toHaveBeenCalled();
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes[0]).not.toBeChecked();
-    fireEvent.click(checkboxes[0]);
-    expect(checkboxes[0]).toBeChecked();
-    const save = screen.getByRole("button", { name: /Сохранить доступ/i });
-    expect(save).toBeDisabled();
-    fireEvent.click(save);
-    expect(api.updateUserParkingAccess).not.toHaveBeenCalled();
+  it("toggles parking lot access and saves it", async () => {
+    render(<AdminAccessPage token="token" onUnauthorized={vi.fn()} />);
+
+    expect(await screen.findByText("Иванов Иван · teacher@example.test")).toBeInTheDocument();
+
+    const accessCheckboxes = screen.getAllByRole("checkbox");
+    expect(accessCheckboxes[0]).toBeChecked();
+    expect(accessCheckboxes[1]).not.toBeChecked();
+
+    fireEvent.click(accessCheckboxes[1]);
+    fireEvent.click(screen.getByRole("button", { name: /Сохранить доступ/i }));
+
+    await waitFor(() => {
+      expect(api.updateUserParkingAccess).toHaveBeenCalledWith("token", "user-1", {
+        parkingLotIds: ["lot-1", "lot-2"]
+      });
+    });
+    expect(await screen.findByText("Доступ к парковкам обновлен")).toBeInTheDocument();
   });
 
   it("calls onUnauthorized when backend returns 401", async () => {
